@@ -594,8 +594,18 @@
           </dl>
         </div>
 
-        <form class="card contact-form" id="contact-form" aria-labelledby="contact-form-title" novalidate data-reveal>
+        <form
+          class="card contact-form"
+          id="contact-form"
+          action="https://formsubmit.co/devendrakumar949217@gmail.com"
+          method="POST"
+          aria-labelledby="contact-form-title"
+          novalidate
+          data-reveal
+        >
           <h3 id="contact-form-title">Send a direct message</h3>
+          <input type="text" name="_honey" class="visually-hidden" tabindex="-1" aria-hidden="true" autocomplete="off">
+          <input type="hidden" name="_template" value="table">
 
           <div class="field">
             <label for="sender-name">Full name <span aria-hidden="true">*</span></label>
@@ -664,7 +674,7 @@
             </div>
           </div>
 
-          <button type="submit" class="btn btn-primary btn-full">Compose &amp; Send Email</button>
+          <button type="submit" class="btn btn-primary btn-full" id="contact-submit-btn">Send Message</button>
 
           <p id="form-status" class="form-status" role="status" aria-live="polite"></p>
         </form>

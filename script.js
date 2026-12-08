@@ -309,8 +309,12 @@ const syncFieldAria = (el, announce = false) => {
 const contactForm = document.getElementById("contact-form");
 const formStatus = document.getElementById("form-status");
 
+const contactSubmitBtn = document.getElementById("contact-submit-btn");
+
 if (contactForm) {
-  const controls = [...contactForm.querySelectorAll("input, select, textarea")];
+  const controls = [...contactForm.querySelectorAll("input, select, textarea")].filter(
+    (el) => el.type !== "hidden" && el.name !== "_honey"
+  );
   controls.forEach((el) => el.setAttribute("aria-invalid", "false"));
 
   if (!supportsUserInvalid) {
@@ -361,7 +365,7 @@ if (contactForm) {
     true
   );
 
-  contactForm.addEventListener("submit", (e) => {
+  contactForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (!contactForm.checkValidity()) {
       const firstInvalid = contactForm.querySelector(":invalid");
@@ -370,17 +374,68 @@ if (contactForm) {
     }
 
     const data = new FormData(contactForm);
+    if (String(data.get("_honey") || "").trim() !== "") return;
+
     const name = String(data.get("name") || "").trim();
     const email = String(data.get("email") || "").trim();
     const subject = String(data.get("subject") || "Portfolio Inquiry").trim() || "Portfolio Inquiry";
     const message = String(data.get("message") || "").trim();
 
-    const mailtoBody = `Hi Devendra,\n\n${message}\n\nFrom: ${name} (${email})`;
-    const mailtoUrl = `mailto:devendrakumar949217@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(mailtoBody)}`;
-
-    if (formStatus) {
-      formStatus.textContent = "Opening your email client with the pre-filled message…";
+    if (contactSubmitBtn) {
+      contactSubmitBtn.disabled = true;
+      contactSubmitBtn.textContent = "Sending…";
     }
-    window.location.href = mailtoUrl;
+    if (formStatus) {
+      formStatus.textContent = "Sending your message…";
+    }
+
+    try {
+      const response = await fetch("https://formsubmit.co/ajax/devendrakumar949217@gmail.com", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json"
+        },
+        body: JSON.stringify({
+          name,
+          email,
+          _replyto: email,
+          topic: subject,
+          _subject: `[Portfolio] ${subject} — ${name}`,
+          _template: "table",
+          message
+        })
+      });
+
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const result = await response.json();
+      if (result.success === "false" || result.success === false) {
+        throw new Error(result.message || "Submission rejected");
+      }
+
+      contactForm.reset();
+      controls.forEach((el) => {
+        el.classList.remove("user-invalid-fallback", "user-valid-fallback");
+        el.setAttribute("aria-invalid", "false");
+        linkError(el, false);
+      });
+
+      if (formStatus) {
+        formStatus.textContent = "Message sent! Thank you — Devendra will get back to you soon.";
+      }
+      showToast("Message delivered to Devendra.");
+    } catch {
+      const mailtoBody = `Hi Devendra,\n\n${message}\n\nFrom: ${name} (${email})`;
+      const mailtoUrl = `mailto:devendrakumar949217@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(mailtoBody)}`;
+      if (formStatus) {
+        formStatus.textContent = "Opening your email client with the pre-filled message…";
+      }
+      window.location.href = mailtoUrl;
+    } finally {
+      if (contactSubmitBtn) {
+        contactSubmitBtn.disabled = false;
+        contactSubmitBtn.textContent = "Send Message";
+      }
+    }
   });
 }
