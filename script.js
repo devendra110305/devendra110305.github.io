@@ -403,14 +403,25 @@ if (contactForm) {
           topic: subject,
           _subject: `[Portfolio] ${subject} — ${name}`,
           _template: "table",
+          _url: "https://devendra110305.github.io/",
           message
         })
       });
 
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const result = await response.json();
-      if (result.success === "false" || result.success === false) {
-        throw new Error(result.message || "Submission rejected");
+      const result = await response.json().catch(() => ({}));
+      const msg = String(result.message || "");
+
+      if (/activat/i.test(msg)) {
+        if (formStatus) {
+          formStatus.textContent =
+            "FormSubmit sent a one-time activation email to devendrakumar949217@gmail.com — click Activate Form in Gmail, then send again.";
+        }
+        showToast("Check Gmail to activate the contact form.");
+        return;
+      }
+
+      if (!response.ok || result.success === "false" || result.success === false) {
+        throw new Error(msg || `HTTP ${response.status}`);
       }
 
       contactForm.reset();
