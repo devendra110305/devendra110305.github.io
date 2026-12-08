@@ -313,7 +313,7 @@ const contactSubmitBtn = document.getElementById("contact-submit-btn");
 
 if (contactForm) {
   const controls = [...contactForm.querySelectorAll("input, select, textarea")].filter(
-    (el) => el.type !== "hidden" && el.name !== "_honey"
+    (el) => el.type !== "hidden" && el.name !== "botcheck"
   );
   controls.forEach((el) => el.setAttribute("aria-invalid", "false"));
 
@@ -374,7 +374,7 @@ if (contactForm) {
     }
 
     const data = new FormData(contactForm);
-    if (String(data.get("_honey") || "").trim() !== "") return;
+    if (contactForm.querySelector('[name="botcheck"]')?.checked) return;
 
     const name = String(data.get("name") || "").trim();
     const email = String(data.get("email") || "").trim();
@@ -390,38 +390,26 @@ if (contactForm) {
     }
 
     try {
-      const response = await fetch("https://formsubmit.co/ajax/devendrakumar949217@gmail.com", {
+      const response = await fetch("https://api.web3forms.com/submit", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           Accept: "application/json"
         },
         body: JSON.stringify({
+          access_key: "477b75c8-f618-4c7a-818e-c9bdd3d811db",
+          from_name: "Devendra Portfolio",
+          subject: `[Portfolio] ${subject} — ${name}`,
           name,
           email,
-          _replyto: email,
           topic: subject,
-          _subject: `[Portfolio] ${subject} — ${name}`,
-          _template: "table",
-          _url: "https://devendra110305.github.io/",
           message
         })
       });
 
       const result = await response.json().catch(() => ({}));
-      const msg = String(result.message || "");
-
-      if (/activat/i.test(msg)) {
-        if (formStatus) {
-          formStatus.textContent =
-            "FormSubmit sent a one-time activation email to devendrakumar949217@gmail.com — click Activate Form in Gmail, then send again.";
-        }
-        showToast("Check Gmail to activate the contact form.");
-        return;
-      }
-
-      if (!response.ok || result.success === "false" || result.success === false) {
-        throw new Error(msg || `HTTP ${response.status}`);
+      if (!response.ok || !result.success) {
+        throw new Error(String(result.message || `HTTP ${response.status}`));
       }
 
       contactForm.reset();
